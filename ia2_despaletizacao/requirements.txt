@@ -1,0 +1,4 @@
+coppeliasim-zmqremoteapi-client
+gymnasium
+stable-baselines3
+numpy
