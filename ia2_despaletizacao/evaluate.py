@@ -1,8 +1,11 @@
 import os
+import time
 from pathlib import Path
 
 
 os.system("cls" if os.name == "nt" else "clear")
+
+DELAY_PER_PICK_SECONDS = 1.0
 
 
 def main():
@@ -48,6 +51,8 @@ def main():
             obs, reward, terminated, truncated, info = env.step(action)
             total_reward += reward
             successful_picks += int(info["success"])
+            if info["success"]:
+                time.sleep(DELAY_PER_PICK_SECONDS)
 
         print("Retiradas virtuais:", successful_picks)
         print("Recompensa total:", round(total_reward, 3))
