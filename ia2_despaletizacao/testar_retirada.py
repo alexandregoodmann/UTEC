@@ -13,7 +13,7 @@ sim_ik = client.require("simIK")
 BASE_ROBO = "/UR10"
 PONTA_ROBO = (
     "/UR10/joint/link/joint/link/joint/link/joint/link/"
-    "joint/link/joint/link/connection/suctionPad"
+    "joint/link/joint/link/connection"
 )
 PASSOS = 80
 ATRASO_POR_PASSO = 0.05

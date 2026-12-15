@@ -23,29 +23,28 @@ def inicializar_ambiente_ik():
     # Corrreção do AttributeError: Usa a função e constantes corretas da nova API
     simIK.setGroupCalculation(ik_env, ik_group, simIK.method_pseudo_inverse, 0.0, 10)
     
-    # 3. Define os elementos da cadeia cinemática (Base -> Ponta)
-    # Usamos constraint_pose para rastrear posição e orientação
-    ik_element = simIK.addElementFromScene(ik_env, ik_group, base_handle, ponta_handle, -1, simIK.constraint_pose)
-    
-    # 4. Cria o alvo virtual em memória
-    ik_target = simIK.createDummy(ik_env)
-    
-    # Sincroniza a posição inicial do alvo com a ponta real do robô
+    # 3. Define um alvo na cena, necessário para addElementFromScene.
+    ik_target = sim.createDummy(0.01)
     pos_ponta = sim.getObjectPosition(ponta_handle, sim.handle_world)
     ori_ponta = sim.getObjectQuaternion(ponta_handle, sim.handle_world)
-    
-    simIK.setObjectPosition(ik_target, pos_ponta, sim.handle_world)
-    simIK.setObjectQuaternion(ik_target, ori_ponta, sim.handle_world)
-    
-    # Vincula a ponta ao nosso alvo virtual
-    simIK.setElementTargetDummy(ik_env, ik_group, ik_element, ik_target)
+    sim.setObjectPosition(ik_target, sim.handle_world, pos_ponta)
+    sim.setObjectQuaternion(ik_target, ori_ponta, sim.handle_world)
+    simIK.addElementFromScene(
+        ik_env,
+        ik_group,
+        base_handle,
+        ponta_handle,
+        ik_target,
+        simIK.constraint_pose,
+    )
     
     print("✅ Ambiente IK inicializado com sucesso!")
     return ik_env, ik_group, ik_target, ponta_handle
 
 def mover_para_coordenada(ik_env, ik_group, ik_target, pos_final, passos=80):
     """Interpola a posição do alvo no espaço e resolve as juntas a cada frame."""
-    pos_inicial = simIK.getObjectPosition(ik_target, sim.handle_world)
+    pos_inicial = sim.getObjectPosition(ik_target, sim.handle_world)
+    ori_inicial = sim.getObjectQuaternion(ik_target, sim.handle_world)
     
     for i in range(1, passos + 1):
         t = i / passos
@@ -55,8 +54,8 @@ def mover_para_coordenada(ik_env, ik_group, ik_target, pos_final, passos=80):
             for j in range(3)
         ]
         
-        # Move o alvo virtual no espaço tridimensional
-        simIK.setObjectPosition(ik_target, pos_atual, sim.handle_world)
+        sim.setObjectPosition(ik_target, sim.handle_world, pos_atual)
+        sim.setObjectQuaternion(ik_target, ori_inicial, sim.handle_world)
         
         # Executa o cálculo matemático para achar as posições das juntas e aplica na cena
         simIK.handleGroup(ik_env, ik_group, {"syncWorlds": True})
@@ -72,6 +71,8 @@ def esperar_frames(quantidade):
 sim.setStepping(True)
 sim.startSimulation()
 
+ik_env = None
+ik_target = None
 try:
     # Prepara o sistema de IK virtual
     ik_env, ik_group, ik_target, ponta = inicializar_ambiente_ik()
@@ -102,4 +103,8 @@ try:
     print("✅ Sequência de IK finalizada com sucesso.")
 
 finally:
+    if ik_env is not None:
+        simIK.eraseEnvironment(ik_env)
+    if ik_target is not None:
+        sim.removeObject(ik_target)
     sim.stopSimulation()
